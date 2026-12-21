@@ -1,7 +1,7 @@
 <div align="center">
-  <img src=".github/logo.png" alt="vibe-shield" width="128" height="128">
+  <img src=".github/logo.png" alt="Vibe Shield" width="128" height="128">
 
-  <h1>vibe-shield</h1>
+  <h1>Vibe Shield</h1>
 
   <p><strong>The security layer for Vibe Coding.</strong></p>
 
@@ -45,7 +45,7 @@ That's it. Run it in your project directory and it will scan for security issues
 
 ## How it works
 
-When vibe-shield finds an issue, it outputs a prompt your AI agent can follow:
+When Vibe Shield finds an issue, it outputs a prompt your AI agent can follow:
 
 ```
 [TASK 1] Fix Hardcoded Secret in src/db.ts at line 12
@@ -87,7 +87,7 @@ The hook scans staged files before each commit. Bypass with `git commit --no-ver
 
 ## MCP Server
 
-vibe-shield can run as an MCP server, allowing AI tools to call it directly.
+Vibe Shield can run as an MCP server, allowing AI tools to call it directly.
 
 Add to your MCP config (Claude Desktop, Cursor, Antigravity, etc.):
 
