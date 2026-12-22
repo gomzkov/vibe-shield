@@ -10,7 +10,7 @@ import {
 import { initVibeShield } from "./init";
 import { installHook, uninstallHook } from "./hook";
 
-const VERSION = "1.2.3";
+const VERSION = "1.3.0";
 
 // Colors
 const colors = {
