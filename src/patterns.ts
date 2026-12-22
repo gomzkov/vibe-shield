@@ -25,7 +25,7 @@ export const securityPatterns: SecurityPattern[] = [
   {
     id: "openai-key",
     name: "OpenAI API Key",
-    regex: /['"`](sk-[A-Za-z0-9]{48,})['"`]/g,
+    regex: /['"`](sk-(?:proj|svcacct|admin)-[A-Za-z0-9_\-]{40,}|sk-[A-Za-z0-9]{48,})['"`]/g,
     fixPrompt:
       "OpenAI API key detected. Remove and rotate at platform.openai.com. Use process.env.OPENAI_API_KEY.",
     severity: "critical",
@@ -33,9 +33,41 @@ export const securityPatterns: SecurityPattern[] = [
   {
     id: "anthropic-key",
     name: "Anthropic API Key",
-    regex: /['"`](sk-ant-[A-Za-z0-9\-]{80,})['"`]/g,
+    regex: /['"`](sk-ant-[A-Za-z0-9_\-]{80,})['"`]/g,
     fixPrompt:
       "Anthropic API key detected. Remove and rotate at console.anthropic.com. Use process.env.ANTHROPIC_API_KEY.",
+    severity: "critical",
+  },
+  {
+    id: "openrouter-key",
+    name: "OpenRouter API Key",
+    regex: /['"`](sk-or-v1-[a-f0-9]{64})['"`]/g,
+    fixPrompt:
+      "OpenRouter API key detected. Remove and rotate at openrouter.ai/keys. Use process.env.OPENROUTER_API_KEY.",
+    severity: "critical",
+  },
+  {
+    id: "google-api-key",
+    name: "Google API Key",
+    regex: /['"`](AIza[A-Za-z0-9_\-]{35})['"`]/g,
+    fixPrompt:
+      "Google API key detected. Restrict or rotate it in Google Cloud Console. Firebase web keys are public by design, but still need restrictions.",
+    severity: "critical",
+  },
+  {
+    id: "huggingface-token",
+    name: "Hugging Face Token",
+    regex: /['"`](hf_[A-Za-z0-9]{34,})['"`]/g,
+    fixPrompt:
+      "Hugging Face token detected. Remove and rotate at huggingface.co/settings/tokens. Use process.env.HF_TOKEN.",
+    severity: "critical",
+  },
+  {
+    id: "supabase-secret-key",
+    name: "Supabase Secret Key",
+    regex: /['"`](sb_secret_[A-Za-z0-9_\-]{20,})['"`]/g,
+    fixPrompt:
+      "Supabase secret key detected. It bypasses row level security. Rotate it and keep it on the server only.",
     severity: "critical",
   },
   {
@@ -57,7 +89,7 @@ export const securityPatterns: SecurityPattern[] = [
   {
     id: "github-token",
     name: "GitHub Token",
-    regex: /['"`](ghp_[A-Za-z0-9]{36}|github_pat_[A-Za-z0-9_]{22,})['"`]/g,
+    regex: /['"`](gh[pousr]_[A-Za-z0-9]{36,}|github_pat_[A-Za-z0-9_]{22,})['"`]/g,
     fixPrompt:
       "GitHub token detected. Remove and rotate at github.com/settings/tokens. Use process.env.GITHUB_TOKEN.",
     severity: "critical",
@@ -174,7 +206,7 @@ export const securityPatterns: SecurityPattern[] = [
   {
     id: "eval-usage",
     name: "Dangerous eval()",
-    regex: /[=:]\s*eval\s*\(\s*(?:req\.|user|input|param|query|body|data)/gi,
+    regex: /^(?![ \t]*(?:\/\/|\*|#)).*?(?<![\w.$])eval\s*\(\s*(?:req\.|user|input|param|query|body|data)/gim,
     fixPrompt:
       "eval() with user input allows arbitrary code execution. Use JSON.parse() for JSON, or refactor to avoid eval.",
     severity: "high",
@@ -238,7 +270,7 @@ export const securityPatterns: SecurityPattern[] = [
   {
     id: "cors-wildcard",
     name: "CORS Allows All Origins",
-    regex: /['"`]Access-Control-Allow-Origin['"`]\s*[,:]\s*['"`]\*['"`]/g,
+    regex: /['"`]Access-Control-Allow-Origin['"`]\s*[,:]\s*['"`]\*['"`]|\bcors\s*\(\s*\{[^}]*\borigin\s*:\s*['"`]\*['"`]/g,
     fixPrompt:
       "CORS wildcard (*) allows any website to make requests. Specify allowed origins explicitly.",
     severity: "medium",
@@ -284,3 +316,24 @@ export const securityPatterns: SecurityPattern[] = [
     severity: "critical",
   },
 ];
+
+const secretPatternIds = new Set([
+  "aws-access-key", "aws-secret-key", "openai-key", "anthropic-key", "openrouter-key",
+  "google-api-key", "huggingface-token", "supabase-secret-key", "stripe-secret",
+  "stripe-restricted", "github-token", "slack-token", "twilio-key", "sendgrid-key",
+  "hardcoded-secret", "hardcoded-password", "jwt-secret-inline", "database-url",
+]);
+
+/** Hide secret values: this text ends up in terminals, CI logs and AI chats. */
+export function maskSecret(patternId: string, text: string): string {
+  if (!secretPatternIds.has(patternId)) return text;
+  return text.replace(/(['"`])([^'"`]+)(['"`])/g, (_, open, value, close) =>
+    `${open}${value.slice(0, 4)}***${close}`
+  );
+}
+
+/** Example values such as "your-api-key-here" are not secrets. */
+export function isPlaceholder(patternId: string, text: string): boolean {
+  return patternId === "hardcoded-secret" &&
+    /['"`](?:your[-_]|xxx|<|example[-_]|replace[-_]?me|change[-_]?me|placeholder)/i.test(text);
+}

@@ -1,6 +1,6 @@
 import { readFileSync, readdirSync, statSync, existsSync } from "fs";
 import { join, extname } from "path";
-import { securityPatterns } from "./patterns";
+import { isPlaceholder, maskSecret, securityPatterns } from "./patterns";
 import type { SecurityIssue, ScanResult } from "./types";
 
 const SUPPORTED_EXTENSIONS = [".js", ".ts", ".jsx", ".tsx", ".py", ".mjs", ".cjs"];
@@ -143,8 +143,9 @@ function scanFile(filePath: string): SecurityIssue[] {
 
     let match: RegExpExecArray | null;
     while ((match = pattern.regex.exec(content)) !== null) {
+      if (isPlaceholder(pattern.id, match[0])) continue;
       const line = getLineNumber(content, match.index);
-      const matchText = match[0];
+      const matchText = maskSecret(pattern.id, match[0]).trim();
 
       issues.push({
         file: filePath,
