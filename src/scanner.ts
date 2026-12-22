@@ -127,14 +127,14 @@ function checkGitignore(dir: string): string[] {
 /**
  * Scan a single file for security issues.
  */
-function scanFile(filePath: string): SecurityIssue[] {
+function scanFile(filePath: string): SecurityIssue[] | null {
   const issues: SecurityIssue[] = [];
 
   let content: string;
   try {
     content = readFileSync(filePath, "utf-8");
   } catch {
-    return issues;
+    return null;
   }
 
   for (const pattern of securityPatterns) {
@@ -163,15 +163,22 @@ function scanFile(filePath: string): SecurityIssue[] {
 }
 
 /**
- * Scan all files in a directory for security issues.
+ * Scan all files in a directory for security issues. Throws if the path does not exist.
  */
 export function scanFiles(dir: string): ScanResult {
+  if (!existsSync(dir)) throw new Error(`Path not found: ${dir}`);
   const files = collectFiles(dir);
+  let filesScanned = 0;
   const allIssues: SecurityIssue[] = [];
   const warnings = checkGitignore(dir);
 
   for (const file of files) {
     const issues = scanFile(file);
+    if (issues === null) {
+      warnings.push(`Could not read ${file}, so it was not checked.`);
+      continue;
+    }
+    filesScanned++;
     allIssues.push(...issues);
   }
 
@@ -179,5 +186,5 @@ export function scanFiles(dir: string): ScanResult {
   const severityOrder = { critical: 0, high: 1, medium: 2, low: 3 };
   allIssues.sort((a, b) => severityOrder[a.severity] - severityOrder[b.severity]);
 
-  return { issues: allIssues, warnings };
+  return { issues: allIssues, warnings, filesScanned };
 }

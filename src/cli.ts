@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 import { scanFiles } from "./scanner";
+import type { ScanResult } from "./types";
 import {
   formatAgentPrompt,
   generateSummary,
@@ -129,12 +130,21 @@ function runScan(dir: string, jsonOutput: boolean): void {
     console.log(colors.yellow + `Scanning ${dir}...\n` + colors.reset);
   }
 
-  const { issues, warnings } = scanFiles(dir);
+  let result: ScanResult;
+  try {
+    result = scanFiles(dir);
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    if (jsonOutput) console.log(JSON.stringify({ error: message }, null, 2));
+    else console.log(colors.red + message + "\n" + colors.reset);
+    process.exit(2);
+  }
+  const { issues, warnings, filesScanned } = result;
 
   // JSON output mode
   if (jsonOutput) {
-    console.log(formatJson(issues, warnings));
-    process.exit(issues.length > 0 ? 1 : 0);
+    console.log(formatJson(issues, warnings, filesScanned));
+    process.exit(issues.length > 0 ? 1 : filesScanned === 0 ? 2 : 0);
   }
 
   // Print warnings
@@ -146,9 +156,15 @@ function runScan(dir: string, jsonOutput: boolean): void {
     console.log("");
   }
 
+  if (filesScanned === 0) {
+    console.log(colors.yellow + colors.bold + "! NOTHING CHECKED" + colors.reset);
+    console.log(colors.dim + "No JavaScript, TypeScript or Python files found here.\n" + colors.reset);
+    process.exit(2);
+  }
+
   if (issues.length === 0) {
-    console.log(colors.green + colors.bold + "✓ SAFE" + colors.reset);
-    console.log(colors.dim + "No security issues detected. Ship it!\n" + colors.reset);
+    console.log(colors.green + colors.bold + "✓ No known issues found" + colors.reset);
+    console.log(colors.dim + `Checked ${filesScanned} file${filesScanned === 1 ? "" : "s"}.\n` + colors.reset);
     process.exit(0);
   }
 

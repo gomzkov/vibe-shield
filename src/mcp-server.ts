@@ -51,10 +51,11 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const targetPath = args?.path || process.cwd();
 
         try {
-            const { issues, warnings } = scanFiles(targetPath);
+            const { issues, warnings, filesScanned } = scanFiles(targetPath);
 
             const result = {
                 summary: {
+                    filesScanned,
                     total: issues.length,
                     bySeverity: generateSeveritySummary(issues),
                     byType: generateSummary(issues),
@@ -71,11 +72,15 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
             };
 
             if (issues.length === 0) {
+                const text =
+                    filesScanned === 0
+                        ? "Nothing checked: no JavaScript, TypeScript or Python files found."
+                        : `✓ No known issues found in ${filesScanned} files.`;
                 return {
                     content: [
                         {
                             type: "text",
-                            text: "✓ SAFE - No security issues detected.",
+                            text: [text, ...warnings.map((w) => `Warning: ${w}`)].join("\n"),
                         },
                     ],
                 };

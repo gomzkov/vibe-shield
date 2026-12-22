@@ -85,11 +85,13 @@ export function generateSeveritySummary(
  */
 export function formatJson(
   issues: SecurityIssue[],
-  warnings: string[]
+  warnings: string[],
+  filesScanned?: number
 ): string {
   return JSON.stringify(
     {
       summary: {
+        filesScanned,
         total: issues.length,
         bySeverity: generateSeveritySummary(issues),
         byType: generateSummary(issues),

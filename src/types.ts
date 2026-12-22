@@ -31,4 +31,6 @@ export interface IssueSummary {
 export interface ScanResult {
   issues: SecurityIssue[];
   warnings: string[];
+  /** Files that were really read. 0 means nothing was checked, so it is not a pass. */
+  filesScanned: number;
 }
