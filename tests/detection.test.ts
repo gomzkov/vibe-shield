@@ -46,3 +46,21 @@ test("never prints the secret it found", () => {
   }
   expect(scan('const password = "hunter2hunter2"')[0]!.match).not.toContain("hunter2");
 });
+
+test("finds keys in config and other languages, with or without quotes", () => {
+  const dir = mkdtempSync(join(tmpdir(), "vibe-shield-keys-"));
+  const gh = "gho" + "_" + r(36), stripe = "sk_" + "live_" + r(30), google = "AI" + "za" + r(35);
+  const files: Record<string, [string, number]> = {
+    "deploy.yml": [`env:\n  TOKEN: ${gh}\n`, 1], "Config.swift": [`let key = "${stripe}"\n`, 1], "run.sh": [`export K=${stripe}\n`, 1],
+    "app.json": [`{"k":"${google}"}`, 1], "id.pem": ["-----BEGIN " + "PRIVATE KEY-----\n", 1],
+    "google-services.json": [`{"k":"${google}"}`, 0], "package-lock.json": [`{"k":"${gh}"}`, 0],
+    "clean.yml": ["password: ${{ secrets.DB }}\nimage: app@sha256:" + r(64, "0a1b2c3d4e5f6789") + "\n", 0],
+    "Hash.swift": [`let h = "x${r(20)}/${stripe}"\n`, 0],
+  };
+  try {
+    for (const [name, [text]] of Object.entries(files)) writeFileSync(join(dir, name), text);
+    const { issues } = scanFiles(dir);
+    for (const [name, [, count]] of Object.entries(files)) expect([name, issues.filter((i) => i.file.endsWith("/" + name)).length]).toEqual([name, count]);
+    for (const i of issues) for (const secret of [gh, stripe, google]) expect(i.match).not.toContain(secret.slice(0, 14));
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});

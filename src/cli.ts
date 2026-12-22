@@ -158,7 +158,7 @@ function runScan(dir: string, jsonOutput: boolean): void {
 
   if (filesScanned === 0) {
     console.log(colors.yellow + colors.bold + "! NOTHING CHECKED" + colors.reset);
-    console.log(colors.dim + "No JavaScript, TypeScript or Python files found here.\n" + colors.reset);
+    console.log(colors.dim + "No code or config files found here.\n" + colors.reset);
     process.exit(2);
   }
 

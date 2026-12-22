@@ -8,7 +8,7 @@ ${HOOK_MARKER}
 # Scans staged files for security issues before commit
 
 # Get list of staged files (added, copied, modified, renamed)
-STAGED_FILES=$(git diff --cached --name-only --diff-filter=ACMR | grep -E '\\.(js|ts|jsx|tsx|py|mjs|cjs)$' || true)
+STAGED_FILES=$(git diff --cached --name-only --diff-filter=ACMR | grep -E '\\.(js|ts|jsx|tsx|py|mjs|cjs|json|ya?ml|toml|ini|cfg|conf|properties|xml|plist|tf|tfvars|sh|bash|zsh|swift|kt|java|go|rb|php|rs|cs|dart|html|vue|svelte|ipynb|pem|key)$' | grep -vE '(^|/)(package-lock\\.json|npm-shrinkwrap\\.json|pnpm-lock\\.yaml)$' || true)
 
 if [ -z "$STAGED_FILES" ]; then
   exit 0

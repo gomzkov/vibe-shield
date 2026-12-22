@@ -327,6 +327,8 @@ const secretPatternIds = new Set([
 /** Hide secret values: this text ends up in terminals, CI logs and AI chats. */
 export function maskSecret(patternId: string, text: string): string {
   if (!secretPatternIds.has(patternId)) return text;
+  // A key found without quotes is the whole match. The private key header is not a secret itself.
+  if (!/['"`]/.test(text)) return patternId === "private-key" ? text : `${text.slice(0, 4)}***`;
   return text.replace(/(['"`])([^'"`]+)(['"`])/g, (_, open, value, close) =>
     `${open}${value.slice(0, 4)}***${close}`
   );
@@ -337,3 +339,22 @@ export function isPlaceholder(patternId: string, text: string): boolean {
   return patternId === "hardcoded-secret" &&
     /['"`](?:your[-_]|xxx|<|example[-_]|replace[-_]?me|change[-_]?me|placeholder)/i.test(text);
 }
+
+const KEY_IDS = [
+  "aws-access-key", "openai-key", "anthropic-key", "openrouter-key", "google-api-key", "huggingface-token",
+  "supabase-secret-key", "stripe-secret", "stripe-restricted", "github-token", "slack-token", "sendgrid-key", "private-key",
+];
+
+/**
+ * Keys with an unmistakable shape, for config and other languages. YAML and shell files often have
+ * no quotes, so the quotes become "no key character right before or after".
+ */
+export const keyPatterns: SecurityPattern[] = securityPatterns
+  .filter((p) => KEY_IDS.includes(p.id))
+  .map((p) => {
+    const quote = "['\"`]";
+    const { source, flags } = p.regex;
+    if (!source.startsWith(quote) || !source.endsWith(quote)) return p;
+    const body = source.slice(quote.length, -quote.length);
+    return { ...p, regex: new RegExp(`(?<![A-Za-z0-9_\\-/+])${body}(?![A-Za-z0-9_\\-/+])`, flags) };
+  });

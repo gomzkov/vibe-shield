@@ -74,7 +74,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
             if (issues.length === 0) {
                 const text =
                     filesScanned === 0
-                        ? "Nothing checked: no JavaScript, TypeScript or Python files found."
+                        ? "Nothing checked: no code or config files found."
                         : `✓ No known issues found in ${filesScanned} files.`;
                 return {
                     content: [

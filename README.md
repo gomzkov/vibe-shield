@@ -43,6 +43,8 @@ That's it. Run it in your project directory and it will scan for security issues
 - NoSQL injection ($where operator)
 - Python issues (pickle with untrusted data, shell=True)
 
+JavaScript, TypeScript and Python files get every check. Config files (JSON, YAML, TOML and more), shell scripts, Swift, Kotlin, Java, Go, Ruby, PHP, Rust, C#, Dart, HTML, Vue and Svelte are checked for API keys and private keys only.
+
 ## How it works
 
 When Vibe Shield finds an issue, it outputs a prompt your AI agent can follow:

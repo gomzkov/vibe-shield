@@ -1,9 +1,24 @@
 import { readFileSync, readdirSync, statSync, existsSync } from "fs";
-import { join, extname } from "path";
-import { isPlaceholder, maskSecret, securityPatterns } from "./patterns";
+import { basename, join, extname } from "path";
+import { isPlaceholder, keyPatterns, maskSecret, securityPatterns } from "./patterns";
 import type { SecurityIssue, ScanResult } from "./types";
 
-const SUPPORTED_EXTENSIONS = [".js", ".ts", ".jsx", ".tsx", ".py", ".mjs", ".cjs"];
+/** Checked for every issue. */
+const CODE_EXTENSIONS = [".js", ".ts", ".jsx", ".tsx", ".py", ".mjs", ".cjs"];
+/** Checked only for keys with an unmistakable shape, quoted or not. */
+const KEY_ONLY_EXTENSIONS = [
+  ".json", ".yml", ".yaml", ".toml", ".ini", ".cfg", ".conf", ".properties", ".xml", ".plist", ".tf", ".tfvars",
+  ".sh", ".bash", ".zsh", ".swift", ".kt", ".java", ".go", ".rb", ".php", ".rs", ".cs", ".dart",
+  ".html", ".vue", ".svelte", ".ipynb", ".pem", ".key",
+];
+const SUPPORTED_EXTENSIONS = [...CODE_EXTENSIONS, ...KEY_ONLY_EXTENSIONS];
+/** Large generated files full of random-looking hashes. */
+const LOCK_FILES = ["package-lock.json", "npm-shrinkwrap.json", "pnpm-lock.yaml", "composer.lock"];
+/** Firebase puts a public Google key in these by design. */
+const FIREBASE_FILES = ["google-services.json", "GoogleService-Info.plist"];
+
+const isSupported = (path: string) =>
+  SUPPORTED_EXTENSIONS.includes(extname(path).toLowerCase()) && !LOCK_FILES.includes(basename(path));
 const IGNORED_DIRS = [
   "node_modules",
   ".git",
@@ -32,8 +47,7 @@ function collectFiles(dir: string, files: string[] = []): string[] {
 
   // Handle single file path
   if (stat.isFile()) {
-    const ext = extname(dir).toLowerCase();
-    if (SUPPORTED_EXTENSIONS.includes(ext)) {
+    if (isSupported(dir)) {
       files.push(dir);
     }
     return files;
@@ -57,8 +71,7 @@ function collectFiles(dir: string, files: string[] = []): string[] {
           collectFiles(fullPath, files);
         }
       } else if (entryStat.isFile()) {
-        const ext = extname(entry).toLowerCase();
-        if (SUPPORTED_EXTENSIONS.includes(ext)) {
+        if (isSupported(entry)) {
           files.push(fullPath);
         }
       }
@@ -137,7 +150,9 @@ function scanFile(filePath: string): SecurityIssue[] | null {
     return null;
   }
 
-  for (const pattern of securityPatterns) {
+  const isCode = CODE_EXTENSIONS.includes(extname(filePath).toLowerCase());
+  for (const pattern of isCode ? securityPatterns : keyPatterns) {
+    if (pattern.id === "google-api-key" && FIREBASE_FILES.includes(basename(filePath))) continue;
     // Reset regex lastIndex for global patterns
     pattern.regex.lastIndex = 0;
 
